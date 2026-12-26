@@ -31,6 +31,8 @@ Download the latest release for your system from the Releases page and run it. G
 
 Start it with `--browser` to use your usual browser instead of its own window, or `--headless` to run only the server and open `http://127.0.0.1:8770/` yourself.
 
+To check that a file was built by this repository (releases after 1.2.0): `gh attestation verify <file> -R moisesbdev/game-night`.
+
 ## Your first evening
 
 1. **More > Settings > Who's playing**: type your names. Two for a couple, more for friends.

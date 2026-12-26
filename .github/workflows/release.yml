@@ -13,12 +13,12 @@ jobs:
     name: Windows (single exe)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: llvm-tools
-      - run: cargo test
-      - run: cargo build --release
+      - run: cargo test --locked
+      - run: cargo build --release --locked
       - name: One file, nothing beside it
         shell: pwsh
         run: ./packaging/windows/check-exe.ps1 target/release/gamenight.exe
@@ -29,7 +29,7 @@ jobs:
           Copy-Item target/release/gamenight.exe gamenight-windows-x86_64.exe
           Copy-Item target/release/gamenight.exe, README.md, LICENSE, CHANGELOG.md dist/
           Compress-Archive -Path dist/* -DestinationPath gamenight-windows-x86_64.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows
           path: gamenight-windows-x86_64.*
@@ -44,14 +44,14 @@ jobs:
           - { name: x86_64, args: "" }
           - { name: x86_64-headless, args: "--no-default-features --features scrape" }
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - name: Window libraries
         if: matrix.args == ''
         shell: bash
         run: ./packaging/linux/install-build-deps.sh
-      - run: cargo test ${{ matrix.args }}
-      - run: cargo build --release ${{ matrix.args }}
+      - run: cargo test --locked ${{ matrix.args }}
+      - run: cargo build --release --locked ${{ matrix.args }}
       - name: Package
         run: |
           mkdir dist
@@ -62,7 +62,7 @@ jobs:
         run: |
           cargo install cargo-deb --locked
           cargo deb --no-build --output gamenight-linux-x86_64.deb
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: linux-${{ matrix.name }}
           path: gamenight-linux-*
@@ -71,16 +71,16 @@ jobs:
     name: macOS (Apple silicon)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test
-      - run: cargo build --release
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - run: cargo test --locked
+      - run: cargo build --release --locked
       - name: Package
         run: |
           mkdir dist
           cp target/release/gamenight README.md LICENSE CHANGELOG.md dist/
           tar -czf gamenight-macos-aarch64.tar.gz -C dist .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: macos
           path: gamenight-macos-aarch64.tar.gz
@@ -88,14 +88,22 @@ jobs:
   release:
     needs: [windows, linux, macos]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: out
           merge-multiple: true
       - name: Checksums
         run: cd out && sha256sum gamenight-* > SHA256SUMS.txt
-      - uses: softprops/action-gh-release@v2
+      - name: Record where the files were built
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: out/gamenight-*
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           draft: true
           generate_release_notes: true
