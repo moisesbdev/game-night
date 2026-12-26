@@ -228,10 +228,7 @@ fn base_ok(g: &Json, f: &Filters, ctx: &Context) -> bool {
     {
         return false;
     }
-    if ctx.mode == "online" && ctx.someone_lacks.contains(t) {
-        return false;
-    }
-    true
+    !(ctx.mode == "online" && ctx.someone_lacks.contains(t))
 }
 
 /// (games that fit the filters, a note). With two moods: games fitting both, else the second mood's.
